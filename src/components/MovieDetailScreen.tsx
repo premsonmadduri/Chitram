@@ -256,11 +256,10 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   const [forceIframe, setForceIframe] = useState<boolean>(false);
   const [isCopied, setIsCopied] = useState<boolean>(false);
   
-  // 3-Second Circular Loading Download State
-  const [isDownloadLoading, setIsDownloadLoading] = useState<boolean>(false);
-  const [downloadProgress, setDownloadProgress] = useState<number>(0);
+  // Instant Direct Download State
   const [isDownloadDone, setIsDownloadDone] = useState<boolean>(false);
-  const downloadIntervalRef = useRef<any>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const downloadDoneTimerRef = useRef<any>(null);
   const downloadNoticeTimerRef = useRef<any>(null);
 
   const [downloadNotice, setDownloadNotice] = useState<{
@@ -278,7 +277,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
 
   useEffect(() => {
     return () => {
-      if (downloadIntervalRef.current) clearInterval(downloadIntervalRef.current);
+      if (downloadDoneTimerRef.current) clearTimeout(downloadDoneTimerRef.current);
       if (downloadNoticeTimerRef.current) clearTimeout(downloadNoticeTimerRef.current);
     };
   }, []);
@@ -389,90 +388,65 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
     }, durationMs);
   };
 
-  const executeDirectDownload = () => {
-    try {
-      const safeTitle = (movie.title || 'Movie').replace(/[\s/\\?%*:|"<>]/g, '_');
-      const targetLink = resolvedDownloadUrl;
-      if (!targetLink) return;
+  const directDownloadInfo = useMemo(() => {
+    if (!resolvedDownloadUrl) return null;
+    const safeTitle = (movie.title || 'Movie').replace(/[\s/\\?%*:|"<>]/g, '_');
+    const fileName = `${safeTitle}.${movie.year || 2024}.${(movie.quality || 'HD').replace(/\s+/g, '_')}.mp4`;
 
-      const fileName = `${safeTitle}.${movie.year || 2024}.${(movie.quality || 'HD').replace(/\s+/g, '_')}.mp4`;
-
-      // CASE 1: HTTP/HTTPS Direct File, imgbasket.com?download=1, Google Drive, Backblaze B2, Dropbox
-      if (targetLink.startsWith('http://') || targetLink.startsWith('https://')) {
-        const { url: finalDownloadUrl } = buildDirectDownloadUrl(targetLink);
-
-        // Use window.location.assign so iOS Safari & Chrome NEVER silently block the download
-        // after the 3-second spinner timer expires user-gesture activation.
-        // For attachment URLs (Content-Disposition: attachment), the browser stays on this page
-        // and immediately invokes the native file download dialog / download manager.
-        window.location.assign(finalDownloadUrl);
-
-        showDownloadNotice({
-          loading: false,
-          title: movie.title,
-          message: 'Download triggered! If it does not start in a few seconds, tap Save File.',
-          downloadUrl: finalDownloadUrl,
-          fileName
-        }, 8000);
-        recordDownloadHistory();
-        return;
-      }
-
-      // CASE 2: Magnet Link -> Direct Web Stream Cloud Downloader
-      if (targetLink.startsWith('magnet:') || (!targetLink && getMagnetLink(movie, '1080p'))) {
-        const cleanMagnet = targetLink.startsWith('magnet:') ? targetLink : getMagnetLink(movie, '1080p');
-
-        // Trigger magnet protocol directly for users with uTorrent / torrent apps
-        window.location.assign(cleanMagnet);
-
-        const webStreamDownloadUrl = `https://webtor.io/#/show?magnet=${encodeURIComponent(cleanMagnet)}`;
-        showDownloadNotice({
-          loading: false,
-          title: movie.title,
-          message: 'Torrent download triggered! Or tap Open to download via browser.',
-          downloadUrl: webStreamDownloadUrl,
-          fileName
-        }, 8000);
-        recordDownloadHistory();
-      }
-    } catch (err) {
-      console.warn('Download error:', err);
-      showDownloadNotice({
-        loading: false,
-        title: movie.title,
-        message: 'Download could not start. Please check the video link.'
-      }, 4500);
+    if (resolvedDownloadUrl.startsWith('http://') || resolvedDownloadUrl.startsWith('https://')) {
+      const { url: finalDownloadUrl } = buildDirectDownloadUrl(resolvedDownloadUrl);
+      return {
+        href: finalDownloadUrl,
+        fileName,
+        isMagnet: false,
+        noticeUrl: finalDownloadUrl
+      };
     }
-  };
 
-  // 3-Second Circular Loading Spinner when clicking Download
-  const handleDownloadButtonClick = () => {
-    if (!hasDownloadLink || isDownloadLoading) return;
+    if (resolvedDownloadUrl.startsWith('magnet:')) {
+      return {
+        href: resolvedDownloadUrl,
+        fileName,
+        isMagnet: true,
+        noticeUrl: `https://webtor.io/#/show?magnet=${encodeURIComponent(resolvedDownloadUrl)}`
+      };
+    }
 
-    setIsDownloadLoading(true);
-    setDownloadProgress(0);
-    setIsDownloadDone(false);
+    const fallbackMagnet = getMagnetLink(movie, '1080p');
+    return {
+      href: fallbackMagnet,
+      fileName,
+      isMagnet: true,
+      noticeUrl: `https://webtor.io/#/show?magnet=${encodeURIComponent(fallbackMagnet)}`
+    };
+  }, [movie, resolvedDownloadUrl]);
 
-    const DURATION = 3000; // Exactly 3 seconds
-    const startTime = Date.now();
+  // Instant Download Click Handler (zero artificial delay; native <a> handles immediate trigger)
+  const handleInstantDownloadClick = () => {
+    if (!directDownloadInfo) return;
 
-    if (downloadIntervalRef.current) clearInterval(downloadIntervalRef.current);
+    // Pause video playback immediately so the player doesn't compete with the download connection
+    if (videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
 
-    downloadIntervalRef.current = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const p = Math.min(100, (elapsed / DURATION) * 100);
-      setDownloadProgress(p);
+    setIsDownloadDone(true);
+    if (downloadDoneTimerRef.current) clearTimeout(downloadDoneTimerRef.current);
+    downloadDoneTimerRef.current = setTimeout(() => {
+      setIsDownloadDone(false);
+    }, 3000);
 
-      if (elapsed >= DURATION) {
-        if (downloadIntervalRef.current) clearInterval(downloadIntervalRef.current);
-        setIsDownloadLoading(false);
-        setIsDownloadDone(true);
-        executeDirectDownload();
-        setTimeout(() => {
-          setIsDownloadDone(false);
-        }, 3500);
-      }
-    }, 30);
+    showDownloadNotice({
+      loading: false,
+      title: movie.title,
+      message: directDownloadInfo.isMagnet
+        ? 'Torrent download triggered! Or tap Save File to open in browser.'
+        : 'Download requested! Waiting for file server response...',
+      downloadUrl: directDownloadInfo.noticeUrl,
+      fileName: directDownloadInfo.fileName
+    }, 7000);
+
+    recordDownloadHistory();
   };
 
   // 5 related trending movies excluding current movie
@@ -558,6 +532,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
             </div>
           ) : (
             <video
+              ref={videoRef}
               key={`video-${activeVideoSrc}-${playerKey}`}
               src={activeVideoSrc}
               poster={movie.backdropUrl || movie.posterUrl}
@@ -644,64 +619,38 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
           </span>
         </button>
 
-        {/* Download Button with 3-Second Circular Loading Spinner (Direct Download, No Dropdown) */}
-        <button
-          type="button"
-          onClick={hasDownloadLink ? handleDownloadButtonClick : undefined}
-          disabled={!hasDownloadLink || isDownloadLoading}
-          className={`flex flex-col items-center gap-1.5 transition-colors select-none ${
-            !hasDownloadLink
-              ? 'opacity-40 cursor-not-allowed text-neutral-500'
-              : 'text-neutral-300 hover:text-white cursor-pointer group active:scale-95 disabled:cursor-wait'
-          }`}
-          title={!hasDownloadLink ? 'Download not available for this movie' : 'Download Movie'}
-        >
-          {isDownloadLoading ? (
-            <div className="relative w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center">
-              <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="14"
-                  className="stroke-neutral-800"
-                  strokeWidth="3.5"
-                  fill="transparent"
-                />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="14"
-                  className="stroke-neutral-400"
-                  strokeWidth="3.5"
-                  strokeDasharray={2 * Math.PI * 14}
-                  strokeDashoffset={2 * Math.PI * 14 * (1 - downloadProgress / 100)}
-                  strokeLinecap="round"
-                  fill="transparent"
-                />
-              </svg>
-            </div>
-          ) : isDownloadDone ? (
-            <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
-          ) : (
-            <Download className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2] ${hasDownloadLink ? 'group-hover:scale-110 transition-transform' : ''}`} />
-          )}
-
-          <span className={`text-[10px] sm:text-xs font-medium tracking-tight ${
-            !hasDownloadLink
-              ? 'text-neutral-500'
-              : isDownloadLoading
-              ? 'text-neutral-400 font-mono'
-              : isDownloadDone
-              ? 'text-emerald-400 font-bold'
-              : ''
-          }`}>
-            {isDownloadLoading
-              ? `${Math.min(100, Math.floor(downloadProgress))}%`
-              : isDownloadDone
-              ? 'Starting...'
-              : 'Download'}
-          </span>
-        </button>
+        {/* Instant Direct Download Link (Zero Delay Native Browser Trigger) */}
+        {hasDownloadLink && directDownloadInfo ? (
+          <a
+            href={directDownloadInfo.href}
+            download={directDownloadInfo.fileName}
+            rel="noopener noreferrer"
+            onClick={handleInstantDownloadClick}
+            className="flex flex-col items-center gap-1.5 transition-colors select-none text-neutral-300 hover:text-white cursor-pointer group active:scale-95"
+            title="Download Movie"
+          >
+            {isDownloadDone ? (
+              <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
+            ) : (
+              <Download className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform" />
+            )}
+            <span className={`text-[10px] sm:text-xs font-medium tracking-tight ${isDownloadDone ? 'text-emerald-400 font-bold' : ''}`}>
+              {isDownloadDone ? 'Starting...' : 'Download'}
+            </span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="flex flex-col items-center gap-1.5 transition-colors select-none opacity-40 cursor-not-allowed text-neutral-500"
+            title="Download not available for this movie"
+          >
+            <Download className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
+            <span className="text-[10px] sm:text-xs font-medium tracking-tight text-neutral-500">
+              Download
+            </span>
+          </button>
+        )}
 
         {/* Share */}
         <button
