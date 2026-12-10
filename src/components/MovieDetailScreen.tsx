@@ -17,9 +17,100 @@ interface MovieDetailScreenProps {
 interface VideoSource {
   type: 'webtor' | 'iframe' | 'video';
   url: string;
+  fallbackUrl?: string;
+  downloadUrl?: string;
   magnet?: string;
   dataPath?: string;
   rawSnippet?: string;
+}
+
+function normalizeMediaUrl(rawUrl: string): string {
+  let str = rawUrl.trim().replace(/^["']+|["']+$/g, '').trim();
+  if (str.startsWith('http://') && !str.includes('localhost')) {
+    str = str.replace('http://', 'https://');
+  }
+  return str;
+}
+
+function isDirectVideoUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  const clean = normalizeMediaUrl(url);
+  if (!clean.startsWith('http://') && !clean.startsWith('https://')) return false;
+  return /\.(mp4|m4v|webm|ogg|ogv|mov|mkv|m3u8)(\?|#|$)/i.test(clean);
+}
+
+function buildInlineStreamUrl(rawUrl: string): string {
+  const clean = normalizeMediaUrl(rawUrl);
+  try {
+    const parsed = new URL(clean);
+    if (parsed.searchParams.has('download')) {
+      parsed.searchParams.delete('download');
+      return parsed.toString();
+    }
+    return clean;
+  } catch {
+    return clean.replace(/([?&])download=(1|true)(&|$)/i, (_, sep, _val, end) =>
+      end === '&' ? sep : ''
+    );
+  }
+}
+
+function extractGoogleDriveId(url: string): string | null {
+  const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+  if (fileMatch && fileMatch[1]) return fileMatch[1];
+  const openMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*[?&]?id=([a-zA-Z0-9_-]+)/i);
+  if (openMatch && openMatch[1]) return openMatch[1];
+  return null;
+}
+
+function buildDirectDownloadUrl(rawUrl: string): { url: string; forcesAttachment: boolean } {
+  const clean = normalizeMediaUrl(rawUrl);
+
+  // Google Drive -> direct attachment endpoint (bypasses >100MB virus-scan HTML page)
+  const driveId = extractGoogleDriveId(clean);
+  if (driveId) {
+    return {
+      url: `https://drive.usercontent.google.com/download?id=${driveId}&export=download&confirm=t`,
+      forcesAttachment: true
+    };
+  }
+
+  try {
+    const parsed = new URL(clean);
+    if (parsed.hostname.includes('imgbasket.com')) {
+      parsed.searchParams.set('download', '1');
+      return { url: parsed.toString(), forcesAttachment: true };
+    }
+    if (parsed.hostname.includes('backblazeb2.com')) {
+      parsed.searchParams.set('b2ContentDisposition', 'attachment');
+      return { url: parsed.toString(), forcesAttachment: true };
+    }
+    if (parsed.hostname.includes('dropbox.com')) {
+      parsed.searchParams.delete('raw');
+      parsed.searchParams.set('dl', '1');
+      return { url: parsed.toString(), forcesAttachment: true };
+    }
+    if (parsed.hostname.includes('pixeldrain.')) {
+      const pdMatch = parsed.pathname.match(/^\/(?:u|api\/file)\/([a-zA-Z0-9_-]+)/);
+      if (pdMatch && pdMatch[1]) {
+        return {
+          url: `${parsed.origin}/api/file/${pdMatch[1]}?download`,
+          forcesAttachment: true
+        };
+      }
+    }
+    const hasAttachmentParam =
+      parsed.searchParams.get('download') === '1' ||
+      parsed.searchParams.get('download') === 'true' ||
+      parsed.searchParams.has('download') ||
+      parsed.searchParams.get('export') === 'download' ||
+      parsed.searchParams.get('dl') === '1' ||
+      parsed.searchParams.get('b2ContentDisposition') === 'attachment';
+    return { url: parsed.toString(), forcesAttachment: hasAttachmentParam };
+  } catch {
+    const hasAttachmentParam = /[?&](download(=1|=true|&|$)|export=download|dl=1|b2ContentDisposition=attachment)/i.test(clean);
+    return { url: clean, forcesAttachment: hasAttachmentParam };
+  }
 }
 
 function parseVideoSource(rawUrl: string | undefined): VideoSource {
@@ -30,7 +121,7 @@ function parseVideoSource(rawUrl: string | undefined): VideoSource {
     };
   }
 
-  let str = rawUrl.trim();
+  let str = rawUrl.trim().replace(/^["']+|["']+$/g, '').trim();
 
   // 0. Webtor / Magnet Video Embed detection (supports raw Webtor snippet or magnet URIs)
   if (
@@ -52,16 +143,14 @@ function parseVideoSource(rawUrl: string | undefined): VideoSource {
     };
   }
 
-  // 1. If user pasted an entire <iframe> code snippet like `<iframe src="https://..." ...></iframe>`
-  const iframeSrcMatch = str.match(/src=["']([^"']+)["']/i);
-  if (iframeSrcMatch && iframeSrcMatch[1]) {
-    str = iframeSrcMatch[1];
+  // 1. If user pasted an entire <iframe> or <video> code snippet like `<iframe src="https://..." ...></iframe>`
+  const embeddedSrcMatch = str.match(/src=["']([^"']+)["']/i);
+  if (embeddedSrcMatch && embeddedSrcMatch[1]) {
+    str = embeddedSrcMatch[1];
   }
 
   // Upgrade http to https if applicable to prevent mixed content blocking in secure browsers
-  if (str.startsWith('http://') && !str.includes('localhost')) {
-    str = str.replace('http://', 'https://');
-  }
+  str = normalizeMediaUrl(str);
 
   // 2. YouTube standard links, shorts or embed
   const ytWatchMatch = str.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i);
@@ -101,12 +190,15 @@ function parseVideoSource(rawUrl: string | undefined): VideoSource {
     };
   }
 
-  // 6. Direct video extensions (.mp4, .webm, .ogg, .m3u8, .mov, etc.)
-  const isDirectVideo = /\.(mp4|webm|ogg|m3u8|mov)(\?.*)?$/i.test(str);
-  if (isDirectVideo) {
+  // 6. Direct video extensions (.mp4, .mp4?download=1, .m4v, .webm, .ogg, .m3u8, .mov, .mkv) -> HTML5 Player
+  if (isDirectVideoUrl(str)) {
+    const inlineStreamUrl = buildInlineStreamUrl(str);
+    const { url: directDownloadUrl } = buildDirectDownloadUrl(str);
     return {
       type: 'video',
-      url: str
+      url: inlineStreamUrl,
+      fallbackUrl: inlineStreamUrl !== str ? str : undefined,
+      downloadUrl: directDownloadUrl
     };
   }
 
@@ -160,6 +252,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
 }) => {
   const [playerKey, setPlayerKey] = useState<number>(0);
   const [videoError, setVideoError] = useState<boolean>(false);
+  const [useFallbackVideoSrc, setUseFallbackVideoSrc] = useState<boolean>(false);
   const [forceIframe, setForceIframe] = useState<boolean>(false);
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [isLiked, setIsLiked] = useState<boolean>(false);
@@ -169,20 +262,25 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   const [downloadProgress, setDownloadProgress] = useState<number>(0);
   const [isDownloadDone, setIsDownloadDone] = useState<boolean>(false);
   const downloadIntervalRef = useRef<any>(null);
+  const downloadNoticeTimerRef = useRef<any>(null);
 
   const [downloadNotice, setDownloadNotice] = useState<{
     loading: boolean;
     title: string;
     message: string;
+    downloadUrl?: string;
+    fileName?: string;
   } | null>(null);
   useEffect(() => {
     setVideoError(false);
+    setUseFallbackVideoSrc(false);
     setForceIframe(false);
   }, [movie.id]);
 
   useEffect(() => {
     return () => {
       if (downloadIntervalRef.current) clearInterval(downloadIntervalRef.current);
+      if (downloadNoticeTimerRef.current) clearTimeout(downloadNoticeTimerRef.current);
     };
   }, []);
 
@@ -214,24 +312,55 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   };
 
   // Parse video source (detects Webtor torrent embed, iframe embed or direct HTML5 video)
-  const videoSource = useMemo(() => parseVideoSource(movie.videoSampleUrl), [movie.videoSampleUrl]);
+  // Also auto-streams direct MP4 downloadUrl if videoSampleUrl is missing or default placeholder
+  const videoSource = useMemo(() => {
+    const rawStream = movie.videoSampleUrl?.trim() || '';
+    const isPlaceholderStream = !rawStream || rawStream.includes('g3JUbg4v6gc');
+    const explicitDownload =
+      movie.downloadUrl?.trim() ||
+      movie.downloadOptions?.find(opt => opt.url && opt.url.trim())?.url?.trim() ||
+      (movie.downloadLinks ? Object.values(movie.downloadLinks).find(v => Boolean(v && typeof v === 'string' && v.trim()))?.trim() : '') ||
+      '';
+
+    if (isPlaceholderStream && isDirectVideoUrl(explicitDownload)) {
+      return parseVideoSource(explicitDownload);
+    }
+    return parseVideoSource(movie.videoSampleUrl);
+  }, [movie.videoSampleUrl, movie.downloadUrl, movie.downloadOptions, movie.downloadLinks]);
+
+  const activeVideoSrc = useFallbackVideoSrc && videoSource.fallbackUrl ? videoSource.fallbackUrl : videoSource.url;
 
   // Determine current player type
   const activePlayerType = forceIframe ? 'iframe' : videoSource.type;
 
   const handleReloadPlayer = () => {
     setVideoError(false);
+    setUseFallbackVideoSrc(false);
     setForceIframe(false);
     setPlayerKey(prev => prev + 1);
   };
 
-  // Check if a download link was provided by the creator
-  const hasDownloadLink = useMemo(() => {
-    if (movie.downloadUrl && movie.downloadUrl.trim().length > 0) return true;
-    if (movie.downloadOptions && movie.downloadOptions.some(opt => opt.url && opt.url.trim().length > 0)) return true;
-    if (movie.downloadLinks && Object.values(movie.downloadLinks).some(url => Boolean(url && typeof url === 'string' && url.trim().length > 0))) return true;
-    return false;
-  }, [movie]);
+  // Resolve active download link: explicit downloadUrl OR same direct MP4 stream link
+  const resolvedDownloadUrl = useMemo(() => {
+    if (movie.downloadUrl && movie.downloadUrl.trim().length > 0) {
+      return normalizeMediaUrl(movie.downloadUrl);
+    }
+    const optUrl = movie.downloadOptions?.find(opt => opt.url && opt.url.trim().length > 0)?.url;
+    if (optUrl) return normalizeMediaUrl(optUrl);
+    if (movie.downloadLinks) {
+      const linkUrl = Object.values(movie.downloadLinks).find(
+        url => Boolean(url && typeof url === 'string' && url.trim().length > 0)
+      );
+      if (linkUrl) return normalizeMediaUrl(linkUrl);
+    }
+    // If streaming a direct MP4 / HTML5 video link, automatically enable downloading that same link
+    if (videoSource.type === 'video') {
+      return videoSource.downloadUrl || videoSource.fallbackUrl || videoSource.url;
+    }
+    return '';
+  }, [movie, videoSource]);
+
+  const hasDownloadLink = resolvedDownloadUrl.length > 0;
 
   const recordDownloadHistory = () => {
     if (onAddDownload) {
@@ -250,119 +379,70 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
     }
   };
 
-  const executeDirectDownload = async () => {
+  const showDownloadNotice = (
+    notice: { loading: boolean; title: string; message: string; downloadUrl?: string; fileName?: string },
+    durationMs = 7000
+  ) => {
+    if (downloadNoticeTimerRef.current) clearTimeout(downloadNoticeTimerRef.current);
+    setDownloadNotice(notice);
+    downloadNoticeTimerRef.current = setTimeout(() => {
+      setDownloadNotice(null);
+    }, durationMs);
+  };
+
+  const executeDirectDownload = () => {
     try {
       const safeTitle = (movie.title || 'Movie').replace(/[\s/\\?%*:|"<>]/g, '_');
-      
-      // Target download link priority:
-      // 1. Explicit downloadUrl from Creator Studio
-      // 2. First download option URL
-      // 3. Fallback to active video streaming sample URL
-      const targetLink = (movie.downloadUrl && movie.downloadUrl.trim())
-        || (movie.downloadOptions && movie.downloadOptions[0]?.url && movie.downloadOptions[0].url.trim())
-        || (movie.downloadLinks && Object.values(movie.downloadLinks).find(v => Boolean(v && v.trim())))
-        || (movie.videoSampleUrl && movie.videoSampleUrl.trim())
-        || '';
+      const targetLink = resolvedDownloadUrl;
+      if (!targetLink) return;
 
       const fileName = `${safeTitle}.${movie.year || 2024}.${(movie.quality || 'HD').replace(/\s+/g, '_')}.mp4`;
 
-      const triggerDownloadAnchor = (url: string, name: string) => {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      };
-
-      // CASE 1: Google Drive Link -> Direct download without third-party app
-      if (targetLink.includes('drive.google.com/file/d/')) {
-        const driveMatch = targetLink.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-        if (driveMatch && driveMatch[1]) {
-          const driveDownloadUrl = `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
-          triggerDownloadAnchor(driveDownloadUrl, fileName);
-
-          setDownloadNotice({
-            loading: false,
-            title: movie.title,
-            message: 'Direct video download started to your device!'
-          });
-          setTimeout(() => setDownloadNotice(null), 4000);
-          recordDownloadHistory();
-          return;
-        }
-      }
-
-      // CASE 2: Direct Video Link (http/https mp4, mkv, webm, direct streaming URL)
+      // CASE 1: HTTP/HTTPS Direct File, imgbasket.com?download=1, Google Drive, Backblaze B2, Dropbox
       if (targetLink.startsWith('http://') || targetLink.startsWith('https://')) {
-        let blobSuccess = false;
-        try {
-          const res = await fetch(targetLink);
-          if (res.ok) {
-            const blob = await res.blob();
-            const blobUrl = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-            blobSuccess = true;
-          }
-        } catch {
-          // If CORS prevents fetch, fallback to browser native anchor download below
-        }
+        const { url: finalDownloadUrl } = buildDirectDownloadUrl(targetLink);
 
-        if (!blobSuccess) {
-          triggerDownloadAnchor(targetLink, fileName);
-        }
+        // Use window.location.assign so iOS Safari & Chrome NEVER silently block the download
+        // after the 3-second spinner timer expires user-gesture activation.
+        // For attachment URLs (Content-Disposition: attachment), the browser stays on this page
+        // and immediately invokes the native file download dialog / download manager.
+        window.location.assign(finalDownloadUrl);
 
-        setDownloadNotice({
+        showDownloadNotice({
           loading: false,
           title: movie.title,
-          message: 'Video file download started to your device!'
-        });
-        setTimeout(() => setDownloadNotice(null), 4000);
+          message: 'Download triggered! If it does not start in a few seconds, tap Save File.',
+          downloadUrl: finalDownloadUrl,
+          fileName
+        }, 8000);
         recordDownloadHistory();
         return;
       }
 
-      // CASE 3: Magnet Link -> Direct Web Stream Cloud Downloader
+      // CASE 2: Magnet Link -> Direct Web Stream Cloud Downloader
       if (targetLink.startsWith('magnet:') || (!targetLink && getMagnetLink(movie, '1080p'))) {
         const cleanMagnet = targetLink.startsWith('magnet:') ? targetLink : getMagnetLink(movie, '1080p');
 
-        // Open Webtor Cloud Web Player / Direct Downloader in browser tab
+        // Trigger magnet protocol directly for users with uTorrent / torrent apps
+        window.location.assign(cleanMagnet);
+
         const webStreamDownloadUrl = `https://webtor.io/#/show?magnet=${encodeURIComponent(cleanMagnet)}`;
-        window.open(webStreamDownloadUrl, '_blank', 'noopener,noreferrer');
-
-        // Also trigger magnet protocol for users who have uTorrent installed
-        try {
-          const magnetAnchor = document.createElement('a');
-          magnetAnchor.href = cleanMagnet;
-          document.body.appendChild(magnetAnchor);
-          magnetAnchor.click();
-          document.body.removeChild(magnetAnchor);
-        } catch {}
-
-        setDownloadNotice({
+        showDownloadNotice({
           loading: false,
           title: movie.title,
-          message: 'Direct Web Downloader opened (No app needed to download MP4)!'
-        });
-        setTimeout(() => setDownloadNotice(null), 4000);
+          message: 'Torrent download triggered! Or tap Open to download via browser.',
+          downloadUrl: webStreamDownloadUrl,
+          fileName
+        }, 8000);
         recordDownloadHistory();
       }
     } catch (err) {
       console.warn('Download error:', err);
-      setDownloadNotice({
+      showDownloadNotice({
         loading: false,
         title: movie.title,
         message: 'Download could not start. Please check the video link.'
-      });
-      setTimeout(() => setDownloadNotice(null), 4000);
+      }, 4500);
     }
   };
 
@@ -491,14 +571,20 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
             </div>
           ) : (
             <video
-              key={`video-${videoSource.url}-${playerKey}`}
-              src={videoSource.url}
+              key={`video-${activeVideoSrc}-${playerKey}`}
+              src={activeVideoSrc}
               poster={movie.backdropUrl || movie.posterUrl}
               controls
               playsInline
               preload="metadata"
               className="w-full h-full object-contain relative z-10 bg-transparent"
-              onError={() => setVideoError(true)}
+              onError={() => {
+                if (!useFallbackVideoSrc && videoSource.fallbackUrl && videoSource.fallbackUrl !== videoSource.url) {
+                  setUseFallbackVideoSrc(true);
+                } else {
+                  setVideoError(true);
+                }
+              }}
             >
               Your browser does not support the video tag.
             </video>
@@ -718,6 +804,16 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
             <p className="text-xs font-bold text-white truncate">{downloadNotice.title}</p>
             <p className="text-[11px] text-neutral-400 mt-0.5 leading-snug">{downloadNotice.message}</p>
           </div>
+          {downloadNotice.downloadUrl && (
+            <a
+              href={downloadNotice.downloadUrl}
+              download={downloadNotice.fileName || 'movie.mp4'}
+              rel="noopener noreferrer"
+              className="shrink-0 px-2.5 py-1.5 rounded-lg bg-white text-black font-bold text-[11px] hover:bg-neutral-200 transition-colors"
+            >
+              Save File
+            </a>
+          )}
         </div>
       )}
 

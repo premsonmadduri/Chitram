@@ -186,9 +186,18 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
       const defaultPoster = 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=700&q=80';
       const finalPoster = posterUrl.trim() || defaultPoster;
       const finalBackdrop = backdropUrl.trim() || finalPoster;
-      const finalVideo = videoUrl.trim() || 'https://www.youtube.com/embed/g3JUbg4v6gc';
 
-      const cleanDownload = downloadUrl.trim();
+      const cleanVideoInput = videoUrl.trim().replace(/^["']+|["']+$/g, '').trim();
+      const cleanDownloadInput = downloadUrl.trim().replace(/^["']+|["']+$/g, '').trim();
+      const isDirectMp4Link = (u: string) =>
+        /^https?:\/\//i.test(u) && /\.(mp4|m4v|webm|ogg|ogv|mov|mkv|m3u8)(\?|#|$)/i.test(u);
+
+      const finalVideo =
+        cleanVideoInput ||
+        (isDirectMp4Link(cleanDownloadInput) ? cleanDownloadInput : 'https://www.youtube.com/embed/g3JUbg4v6gc');
+
+      // If a direct MP4 link is provided for streaming and download link is left blank, use the same MP4 link for downloads
+      const cleanDownload = cleanDownloadInput || (isDirectMp4Link(cleanVideoInput) ? cleanVideoInput : '');
 
       // Build download options and compatibility maps
       const validOptions: DownloadOption[] = [
@@ -475,17 +484,17 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
             {/* Stream Video URL or Embed */}
             <div className="sm:col-span-2">
               <label className="block text-neutral-300 font-bold mb-1">
-                Video Stream URL or Embed Link / &lt;iframe&gt; / Webtor Snippet
+                Video Stream URL (Direct MP4 for HTML5 Player, Embed, or Webtor)
               </label>
               <textarea
                 rows={2}
-                placeholder="Paste video stream link, Webtor magnet code snippet, YouTube URL, Google Drive preview link, or <iframe src='...'></iframe>"
+                placeholder="Paste direct .mp4 link (e.g. https://imgbasket.com/i/...mp4?download=1), Webtor magnet snippet, or embed URL"
                 value={videoUrl}
                 onChange={(e) => setVideoUrl(e.target.value)}
                 className="w-full bg-black border border-neutral-800 rounded-lg px-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-white font-mono text-xs resize-none"
               />
               <p className="text-[11px] text-neutral-500 mt-1">
-                Supports: Webtor &lt;video&gt; code snippets, Magnet Links, YouTube, Google Drive, Streamwish, Filemoon, Dailymotion, Vimeo, or Direct MP4 files.
+                Direct .mp4 links play natively in the HTML5 player and automatically work with the Download button below.
               </p>
             </div>
 
@@ -500,24 +509,24 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
               <span>3. Movie Download Link</span>
             </h2>
             <p className="text-[11px] text-neutral-400 mt-0.5">
-              Paste the download link for the movie. When users click Download on the streaming page, a 3-second loading spinner runs and this link downloads directly.
+              Optional if you already pasted a direct .mp4 link above — the Download button will automatically download that same MP4 file.
             </p>
           </div>
 
           <div>
             <label className="block text-neutral-300 font-semibold mb-1 flex items-center justify-between text-xs">
               <span>Movie Download URL (Direct MP4, Google Drive, or Magnet)</span>
-              <span className="text-[10px] text-emerald-400 font-normal">Direct MP4/Drive links download with zero apps needed</span>
+              <span className="text-[10px] text-emerald-400 font-normal">Direct MP4 links download natively with zero apps</span>
             </label>
             <input
               type="text"
-              placeholder="e.g. https://... direct .mp4 or Google Drive link or magnet:?xt=urn:..."
+              placeholder="e.g. https://imgbasket.com/i/...mp4?download=1 or Google Drive link"
               value={downloadUrl}
               onChange={(e) => setDownloadUrl(e.target.value)}
               className="w-full bg-black border border-neutral-800 rounded-lg px-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-white font-mono text-xs"
             />
             <p className="text-[11px] text-neutral-500 mt-1">
-              Note: If left blank, the Download button on the movie page will appear disabled.
+              Note: For direct .mp4 stream links, leaving this blank automatically uses the stream link. For embed/YouTube links, leaving this blank disables the Download button.
             </p>
           </div>
         </div>
