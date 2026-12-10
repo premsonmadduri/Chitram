@@ -22,6 +22,7 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
   const [duration, setDuration] = useState('2h 45m');
   const [quality, setQuality] = useState<'4K UHD' | '1080p' | 'IMAX 4K'>('4K UHD');
   const [imdbUrl, setImdbUrl] = useState('');
+  const [description, setDescription] = useState('');
   const [isDubbed, setIsDubbed] = useState(false);
   
   // Media
@@ -70,6 +71,7 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
     setDuration(m.duration || '2h 30m');
     setQuality(m.quality || '4K UHD');
     setImdbUrl(m.imdbUrl || '');
+    setDescription(m.synopsis || '');
     setIsDubbed(Boolean(m.isDubbed));
     setPosterUrl(m.posterUrl || '');
     setBackdropUrl(m.backdropUrl || '');
@@ -113,6 +115,7 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
     setEditingMovieId(null);
     setTitle('');
     setImdbUrl('');
+    setDescription('');
     setIsDubbed(false);
     setPosterUrl('');
     setBackdropUrl('');
@@ -221,6 +224,7 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
         duration: duration.trim() || '2h 30m',
         quality,
         languages: ['Telugu'],
+        synopsis: description.trim(),
         imdbUrl: imdbUrl.trim() || undefined,
         posterUrl: finalPoster,
         backdropUrl: finalBackdrop,
@@ -243,6 +247,7 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
       // Reset Form
       setTitle('');
       setImdbUrl('');
+      setDescription('');
       setIsDubbed(false);
       setPosterUrl('');
       setBackdropUrl('');
@@ -399,6 +404,20 @@ export const UploadMovieScreen: React.FC<UploadMovieScreenProps> = ({
                 value={imdbUrl}
                 onChange={(e) => setImdbUrl(e.target.value)}
                 className="w-full bg-black border border-neutral-800 rounded-lg px-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-white"
+              />
+            </div>
+
+            {/* Movie Description */}
+            <div className="sm:col-span-2">
+              <label className="block text-neutral-400 font-semibold mb-1">
+                Movie Description
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Enter movie description / storyline to display above More Like This..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                className="w-full bg-black border border-neutral-800 rounded-lg px-3 py-2 text-white placeholder-neutral-600 focus:outline-none focus:border-white resize-y"
               />
             </div>
 

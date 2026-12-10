@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { ArrowLeft, Star, Clock, Download, Check, ExternalLink, RefreshCw, Play, Tv, Share2, ChevronDown, Bookmark, Plus, Heart, Loader2 } from 'lucide-react';
+import { ArrowLeft, Star, Clock, Download, Check, ExternalLink, Play, Tv, Share2, ChevronDown, Bookmark, Plus, Loader2 } from 'lucide-react';
 import { Movie, DownloadItem } from '../types';
 import { MovieCard } from './MovieCard';
 import { WebtorPlayer } from './WebtorPlayer';
@@ -255,7 +255,6 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   const [useFallbackVideoSrc, setUseFallbackVideoSrc] = useState<boolean>(false);
   const [forceIframe, setForceIframe] = useState<boolean>(false);
   const [isCopied, setIsCopied] = useState<boolean>(false);
-  const [isLiked, setIsLiked] = useState<boolean>(false);
   
   // 3-Second Circular Loading Download State
   const [isDownloadLoading, setIsDownloadLoading] = useState<boolean>(false);
@@ -488,7 +487,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       
-      {/* Back Button & Stream Header Controls */}
+      {/* Back Button */}
       <div className="mb-3 flex items-center justify-between gap-3">
         <button
           onClick={onBack}
@@ -498,18 +497,6 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
         >
           <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
         </button>
-
-        {/* Video Player Quick Actions */}
-        <div className="flex items-center gap-2 text-xs">
-          <button
-            onClick={handleReloadPlayer}
-            title="Reload Player"
-            className="p-1.5 sm:px-2.5 sm:py-1 rounded-md bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reload</span>
-          </button>
-        </div>
       </div>
 
       {/* Main Video Streaming Player (Supports Webtor Native SDK, Iframe Embed, and Direct HTML5 Video) */}
@@ -732,22 +719,23 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
             {isCopied ? 'Copied' : 'Share'}
           </span>
         </button>
-
-        {/* Rate */}
-        <button
-          type="button"
-          onClick={() => setIsLiked(prev => !prev)}
-          className="flex flex-col items-center gap-1.5 text-neutral-300 hover:text-white transition-colors cursor-pointer group active:scale-95"
-          title="Rate / Like"
-        >
-          <Heart className={`w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform ${isLiked ? 'fill-red-500 text-red-500 stroke-red-500' : ''}`} />
-          <span className={`text-[10px] sm:text-xs font-medium tracking-tight ${isLiked ? 'text-red-400 font-bold' : ''}`}>
-            {isLiked ? 'Liked' : 'Rate'}
-          </span>
-        </button>
       </div>
 
-      {/* 3. "More Like This" Section (Native OTT without card borders) */}
+      {/* 3. "Description" Section above More Like This */}
+      {movie.synopsis && movie.synopsis.trim().length > 0 && (
+        <section className="pt-3 pb-4">
+          <div className="mb-2 px-0.5">
+            <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
+              Description
+            </h2>
+          </div>
+          <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line px-0.5">
+            {movie.synopsis}
+          </p>
+        </section>
+      )}
+
+      {/* 4. "More Like This" Section (Native OTT without card borders) */}
       {relatedMovies.length > 0 && (
         <section className="pt-3 pb-8">
           <div className="mb-3 px-0.5">
