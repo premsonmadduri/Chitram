@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isValidId(id) {
-      return id is string && id.size() <= 128;
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function isValidMovie(data) {
@@ -13,12 +13,30 @@ service cloud.firestore {
              data.posterUrl is string;
     }
 
+    function isValidBugReport(data) {
+      return data.keys().hasAll(['category', 'title', 'description', 'movieTitle', 'deviceInfo', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['category', 'title', 'description', 'movieTitle', 'deviceInfo', 'status', 'createdAt']) &&
+             data.category is string && data.category in ['playback', 'download', 'link', 'ui', 'other'] &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1500 &&
+             data.movieTitle is string && data.movieTitle.size() <= 150 &&
+             data.deviceInfo is string && data.deviceInfo.size() <= 200 &&
+             data.status == 'open' &&
+             data.createdAt == request.time;
+    }
+
     // Global Public Movies Collection - anyone in the world can read, publish, and delete
     match /movies/{movieId} {
       allow read, get, list: if true;
       allow create: if isValidId(movieId) && isValidMovie(request.resource.data);
       allow update: if isValidId(movieId) && isValidMovie(request.resource.data);
       allow delete: if isValidId(movieId);
+    }
+
+    // Write-only Bug Reports Collection - validated submissions, no public read/modify/delete
+    match /bugReports/{reportId} {
+      allow create: if isValidId(reportId) && isValidBugReport(request.resource.data);
+      allow read, update, delete: if false;
     }
 
     // Default catch-all

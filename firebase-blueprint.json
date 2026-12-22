@@ -23,12 +23,31 @@
         "createdAt": { "type": "number", "description": "Timestamp when published" }
       },
       "required": ["title", "year", "posterUrl"]
+    },
+    "BugReport": {
+      "title": "BugReport",
+      "description": "A user-submitted bug or playback issue report",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["playback", "download", "link", "ui", "other"], "description": "Type of issue" },
+        "title": { "type": "string", "description": "Short summary of the bug", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "description": "Detailed description of the issue", "minLength": 5, "maxLength": 1500 },
+        "movieTitle": { "type": "string", "description": "Optional related movie title", "maxLength": 150 },
+        "deviceInfo": { "type": "string", "description": "Browser/device summary", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["open"], "description": "Initial report status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server submission timestamp" }
+      },
+      "required": ["category", "title", "description", "movieTitle", "deviceInfo", "status", "createdAt"]
     }
   },
   "firestore": {
     "/movies/{movieId}": {
       "schema": "Movie",
       "description": "Collection of global published movies available to all users worldwide"
+    },
+    "/bugReports/{reportId}": {
+      "schema": "BugReport",
+      "description": "Write-only collection of user-submitted bug reports"
     }
   }
 }

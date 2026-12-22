@@ -6,6 +6,8 @@ import { MovieDetailScreen } from './components/MovieDetailScreen';
 import { UploadMovieScreen } from './components/UploadMovieScreen';
 import { DownloadsDrawer } from './components/DownloadsDrawer';
 import { BookmarksScreen } from './components/BookmarksScreen';
+import { AboutScreen } from './components/AboutScreen';
+import { BugReportScreen } from './components/BugReportScreen';
 import { Footer } from './components/Footer';
 import { ALL_CATALOG_MOVIES } from './data/movies';
 import { Movie, DownloadItem } from './types';
@@ -156,6 +158,8 @@ export default function App() {
   });
 
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isBugOpen, setIsBugOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -190,6 +194,8 @@ export default function App() {
       setIsUploadScreenOpen(true);
       setSelectedMovie(null);
       setIsBookmarksOpen(false);
+      setIsAboutOpen(false);
+      setIsBugOpen(false);
       setSearchQuery('');
       return;
     }
@@ -200,6 +206,8 @@ export default function App() {
       setSelectedMovie(null);
       setIsUploadScreenOpen(false);
       setIsBookmarksOpen(false);
+      setIsAboutOpen(false);
+      setIsBugOpen(false);
     }
   };
 
@@ -207,6 +215,28 @@ export default function App() {
     setIsUploadScreenOpen(true);
     setSelectedMovie(null);
     setIsBookmarksOpen(false);
+    setIsAboutOpen(false);
+    setIsBugOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenAbout = () => {
+    setIsAboutOpen(true);
+    setIsBugOpen(false);
+    setIsBookmarksOpen(false);
+    setIsUploadScreenOpen(false);
+    setSelectedMovie(null);
+    setSearchQuery('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenBug = () => {
+    setIsBugOpen(true);
+    setIsAboutOpen(false);
+    setIsBookmarksOpen(false);
+    setIsUploadScreenOpen(false);
+    setSelectedMovie(null);
+    setSearchQuery('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -281,6 +311,8 @@ export default function App() {
     setSelectedMovie(movie);
     setIsUploadScreenOpen(false);
     setIsBookmarksOpen(false);
+    setIsAboutOpen(false);
+    setIsBugOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -288,6 +320,8 @@ export default function App() {
     setSelectedMovie(null);
     setIsUploadScreenOpen(false);
     setIsBookmarksOpen(false);
+    setIsAboutOpen(false);
+    setIsBugOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -326,11 +360,16 @@ export default function App() {
         <Navbar
           searchQuery={searchQuery}
           setSearchQuery={handleSearchChange}
+          activePage={isAboutOpen ? 'about' : isBugOpen ? 'bug' : 'home'}
           onHomeClick={handleBackToCatalog}
+          onOpenAbout={handleOpenAbout}
+          onOpenBug={handleOpenBug}
           onOpenUpload={handleOpenUpload}
           bookmarksCount={bookmarks.length}
           onOpenBookmarks={() => {
             setIsBookmarksOpen(true);
+            setIsAboutOpen(false);
+            setIsBugOpen(false);
             setSelectedMovie(null);
             setIsUploadScreenOpen(false);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -361,8 +400,18 @@ export default function App() {
             onBack={handleBackToCatalog}
             onClearAllBookmarks={handleClearAllBookmarks}
           />
+        ) : isAboutOpen ? (
+          /* VIEW 3: About Chitram Page */
+          <AboutScreen
+            totalMovies={allMovies.length}
+            onBackHome={handleBackToCatalog}
+            onOpenBugReport={handleOpenBug}
+          />
+        ) : isBugOpen ? (
+          /* VIEW 4: Bug Report Page */
+          <BugReportScreen onBackHome={handleBackToCatalog} />
         ) : selectedMovie ? (
-          /* VIEW 3: Dedicated Movie Detail & Player Screen */
+          /* VIEW 5: Dedicated Movie Detail & Player Screen */
           <MovieDetailScreen
             movie={selectedMovie}
             onBack={handleBackToCatalog}
