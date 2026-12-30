@@ -459,12 +459,13 @@ export default function App() {
                 </div>
               ) : (
                 /* Exactly 4 movie posters per row across all devices (Mobile & Desktop) */
-                <div className="grid grid-cols-4 gap-y-4 sm:gap-y-6 gap-x-2 sm:gap-x-3.5 md:gap-x-4">
+                <div className="grid grid-cols-4 gap-y-2.5 sm:gap-y-4 gap-x-2 sm:gap-x-3.5 md:gap-x-4">
                   {currentMovies.map((movie) => (
                     <MovieCard
                       key={movie.id}
                       movie={movie}
                       onSelect={handleSelectMovie}
+                      showInfo={false}
                     />
                   ))}
                 </div>

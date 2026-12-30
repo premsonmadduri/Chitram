@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Bookmark, Trash2, Film } from 'lucide-react';
+import { Bookmark, Trash2, Film } from 'lucide-react';
 import { Movie } from '../types';
 import { MovieCard } from './MovieCard';
 
@@ -24,14 +24,6 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
       {/* Header Bar */}
       <div className="mb-6 flex items-center justify-between gap-3 border-b border-neutral-900 pb-4">
         <div className="flex items-center gap-3">
-          <button
-            onClick={onBack}
-            aria-label="Back"
-            className="inline-flex items-center justify-center p-2 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-300 hover:text-white hover:border-white transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-          </button>
-          
           <div className="flex items-center gap-2">
             <Bookmark className="w-5 h-5 text-white fill-white" />
             <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight">

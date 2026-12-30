@@ -6,11 +6,13 @@ interface MovieCardProps {
   onSelect: (movie: Movie) => void;
   onStream?: (movie: Movie) => void;
   onDownload?: (movie: Movie) => void;
+  showInfo?: boolean;
 }
 
 export const MovieCard: React.FC<MovieCardProps> = ({
   movie,
-  onSelect
+  onSelect,
+  showInfo = true
 }) => {
   return (
     <div 
@@ -28,14 +30,16 @@ export const MovieCard: React.FC<MovieCardProps> = ({
       </div>
 
       {/* Clean Movie Title & Year below poster */}
-      <div className="mt-1 px-0.5">
-        <h3 className="text-[11px] sm:text-xs font-semibold text-neutral-300 truncate">
-          {movie.title}
-        </h3>
-        <p className="text-[9px] sm:text-[11px] text-neutral-500 truncate">
-          {movie.year}
-        </p>
-      </div>
+      {showInfo && (
+        <div className="mt-1 px-0.5">
+          <h3 className="text-[11px] sm:text-xs font-semibold text-neutral-300 truncate">
+            {movie.title}
+          </h3>
+          <p className="text-[9px] sm:text-[11px] text-neutral-500 truncate">
+            {movie.year}
+          </p>
+        </div>
+      )}
     </div>
   );
 };
