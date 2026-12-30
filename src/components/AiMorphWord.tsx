@@ -123,7 +123,7 @@ function easeInOutCubic(x: number): number {
   return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
 }
 
-const DOT_TINTS = ['#ffffff', '#e0f2fe', '#bae6fd', '#7dd3fc'];
+const DOT_TINTS = ['#ffffff', '#ffffff', '#f5f5f5', '#e5e5e5'];
 
 export const AiMorphWord: React.FC = () => {
   const wrapperRef = useRef<HTMLSpanElement | null>(null);
@@ -232,7 +232,7 @@ export const AiMorphWord: React.FC = () => {
     const CYCLE_MS = 8000;
     const startTime = performance.now();
 
-    const drawCrispGradientShape = (
+    const drawCrispShape = (
       shapeFn: (c: CanvasRenderingContext2D, w: number, h: number) => void,
       alpha: number
     ) => {
@@ -240,16 +240,10 @@ export const AiMorphWord: React.FC = () => {
       ctx.save();
       ctx.translate(padX, padY);
       ctx.globalAlpha = alpha;
-
-      const grad = ctx.createLinearGradient(0, height * 0.1, width, height * 0.9);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.55, '#e0f2fe');
-      grad.addColorStop(1, '#7dd3fc');
-
-      ctx.fillStyle = grad;
-      ctx.strokeStyle = grad;
-      ctx.shadowColor = 'rgba(125, 211, 252, 0.55)';
-      ctx.shadowBlur = Math.max(8, height * 0.24);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.25)';
+      ctx.shadowBlur = Math.max(4, height * 0.12);
       shapeFn(ctx, width, height);
       ctx.restore();
     };
@@ -260,7 +254,7 @@ export const AiMorphWord: React.FC = () => {
       ctx.clearRect(0, 0, fullW, fullH);
 
       if (prefersReducedMotion) {
-        drawCrispGradientShape(drawAiShape, 1);
+        drawCrispShape(drawAiShape, 1);
         return;
       }
 
@@ -373,7 +367,7 @@ export const AiMorphWord: React.FC = () => {
             if (distSq < maxConnSq) {
               const dist = Math.sqrt(distSq);
               const strength = 1 - dist / maxConnDist;
-              ctx.strokeStyle = `rgba(125, 211, 252, ${(strength * 0.55).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(255, 255, 255, ${(strength * 0.45).toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
               ctx.lineTo(b.x, b.y);
@@ -386,7 +380,7 @@ export const AiMorphWord: React.FC = () => {
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
           if (i % 2 === 0) {
-            ctx.fillStyle = 'rgba(125, 211, 252, 0.24)';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.size * 2.0, 0, Math.PI * 2);
             ctx.fill();
@@ -400,9 +394,9 @@ export const AiMorphWord: React.FC = () => {
         ctx.restore();
       }
 
-      // 2. Draw razor-sharp solid AI text & Cinema Play logo once dots lock in
-      drawCrispGradientShape(drawAiShape, solidAiAlpha);
-      drawCrispGradientShape(drawMovieLogoShape, solidMovieAlpha);
+      // 2. Draw razor-sharp solid white AI text & Cinema Play logo once dots lock in
+      drawCrispShape(drawAiShape, solidAiAlpha);
+      drawCrispShape(drawMovieLogoShape, solidMovieAlpha);
 
       rafId = window.requestAnimationFrame(renderFrame);
     };
