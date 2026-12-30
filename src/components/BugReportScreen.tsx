@@ -119,7 +119,7 @@ export const BugReportScreen: React.FC<BugReportScreenProps> = ({ onBackHome }) 
           <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
           <div className="text-xs leading-relaxed">
             <p className="font-bold text-emerald-200">Report submitted successfully</p>
-            <p className="text-emerald-300/80 mt-0.5">Thanks for helping improve Chitram. Your report has been saved.</p>
+            <p className="text-emerald-300/80 mt-0.5">Thanks for helping improve CineAI. Your report has been saved.</p>
           </div>
         </div>
       )}

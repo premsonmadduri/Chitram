@@ -31,15 +31,15 @@ export const AboutScreen: React.FC<AboutScreenProps> = ({
       <section className="text-center pb-8 sm:pb-10 border-b border-neutral-900">
         <div className="inline-flex items-baseline justify-center select-none mb-3">
           <span className="text-4xl sm:text-5xl leading-none text-white flex items-baseline">
-            <span className="font-google-sans font-extrabold tracking-tight">Chi</span>
-            <span className="font-cursive font-bold text-[1.24em] leading-none text-neutral-100 -ml-[0.02em] tracking-normal">tram</span>
+            <span className="font-google-sans font-extrabold tracking-tight">Cine</span>
+            <span className="font-cursive font-bold text-[1.22em] leading-none text-neutral-100 -ml-[0.01em] tracking-normal">AI</span>
           </span>
         </div>
         <h1 className="text-lg sm:text-2xl font-bold tracking-tight bg-gradient-to-b from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
-          Where every frame matters
+          Welcome to the AI Universe
         </h1>
         <p className="text-xs sm:text-sm text-neutral-400 mt-3 leading-relaxed max-w-2xl mx-auto">
-          Chitram is built for smooth, distraction-free movie streaming and direct downloads across every screen.
+          CineAI is built for smooth, distraction-free movie streaming and direct downloads across every screen.
           Browse trending releases, save favorites to your watchlist, and enjoy clean playback without clutter.
         </p>
       </section>

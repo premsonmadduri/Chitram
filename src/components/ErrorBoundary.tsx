@@ -20,7 +20,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error(
-      'Error caught by Chitram ErrorBoundary:',
+      'Error caught by CineAI ErrorBoundary:',
       error?.message || String(error),
       errorInfo?.componentStack || ''
     );
@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<Props, State> {
               onClick={this.handleReset}
               className="w-full py-2.5 px-4 rounded-xl bg-white text-black font-extrabold text-xs uppercase tracking-wider hover:bg-neutral-200 transition-colors"
             >
-              Reload Chitram
+              Reload CineAI
             </button>
           </div>
         </div>

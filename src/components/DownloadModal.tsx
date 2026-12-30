@@ -35,11 +35,11 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
     onAddDownload(downloadItem);
 
     // Trigger mock file download
-    const blob = new Blob([`Chitram Movie: ${movie.title} [${selectedQuality}]`], { type: 'video/mp4' });
+    const blob = new Blob([`CineAI Movie: ${movie.title} [${selectedQuality}]`], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Chitram_${movie.title.replace(/\s+/g, '_')}_${selectedQuality}.mp4`;
+    a.download = `CineAI_${movie.title.replace(/\s+/g, '_')}_${selectedQuality}.mp4`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

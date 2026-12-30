@@ -217,10 +217,10 @@ function getMagnetLink(movie: Movie, quality: string): string {
   
   // Format clean movie title for torrent display name
   const safeTitle = (movie.title || 'Movie').replace(/[^\w\s.-]/g, '');
-  const dn = encodeURIComponent(`${safeTitle}.${movie.year || 2024}.${quality.replace(/\s+/g, '.')}.Telugu.WEB-DL.DDP5.1.Atmos-Chitram`);
+  const dn = encodeURIComponent(`${safeTitle}.${movie.year || 2024}.${quality.replace(/\s+/g, '.')}.Telugu.WEB-DL.DDP5.1.Atmos-CineAI`);
   
   // Generate deterministic 40-character hex BTIH hash
-  const raw = `${safeTitle}-${movie.year || 2024}-${quality}-chitram-utorrent`;
+  const raw = `${safeTitle}-${movie.year || 2024}-${quality}-cineai-utorrent`;
   let btih = '';
   for (let i = 0; i < 40; i++) {
     const c = raw.charCodeAt(i % raw.length) + (i * 13);
@@ -285,8 +285,8 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   const handleShare = async () => {
     const shareUrl = window.location.href;
     const shareData = {
-      title: `${movie.title} - Chitram`,
-      text: `Watch and stream ${movie.title} in HD on Chitram!`,
+      title: `${movie.title} - CineAI`,
+      text: `Watch and stream ${movie.title} in HD on CineAI!`,
       url: shareUrl,
     };
 

@@ -50,3 +50,93 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #ffffff;
 }
+
+/* CineAI Splash Screen - Real Stroke-by-Stroke Handwriting Animations */
+@keyframes cineai-draw-cine {
+  0% {
+    stroke-dashoffset: 380;
+    fill-opacity: 0;
+    stroke-opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+    stroke-opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    stroke-opacity: 0.2;
+  }
+}
+
+@keyframes cineai-draw-ai {
+  0% {
+    stroke-dashoffset: 420;
+    fill-opacity: 0;
+    stroke-opacity: 0;
+  }
+  5% {
+    stroke-opacity: 1;
+  }
+  72% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+    stroke-opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+    stroke-opacity: 0.25;
+  }
+}
+
+@keyframes cineai-halo-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  55% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+}
+
+@keyframes cineai-svg-glow {
+  0% {
+    filter: drop-shadow(0 0 0px rgba(255, 255, 255, 0));
+  }
+  55% {
+    filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.65)) drop-shadow(0 0 28px rgba(255, 255, 255, 0.28));
+  }
+  100% {
+    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.4)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.16));
+  }
+}
+
+.cineai-stroke-cine {
+  stroke-dasharray: 380;
+  stroke-dashoffset: 380;
+  fill-opacity: 0;
+  animation: cineai-draw-cine 1.45s cubic-bezier(0.37, 0, 0.25, 1) forwards;
+}
+
+.cineai-stroke-ai {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  fill-opacity: 0;
+  stroke-opacity: 0;
+  animation: cineai-draw-ai 1.45s cubic-bezier(0.37, 0, 0.25, 1) 0.55s forwards;
+}
+
+.animate-cineai-halo {
+  animation: cineai-halo-glow 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-cineai-svg-glow {
+  animation: cineai-svg-glow 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

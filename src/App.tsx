@@ -8,6 +8,7 @@ import { DownloadsDrawer } from './components/DownloadsDrawer';
 import { BookmarksScreen } from './components/BookmarksScreen';
 import { AboutScreen } from './components/AboutScreen';
 import { BugReportScreen } from './components/BugReportScreen';
+import { SplashScreen } from './components/SplashScreen';
 import { Footer } from './components/Footer';
 import { ALL_CATALOG_MOVIES } from './data/movies';
 import { Movie, DownloadItem } from './types';
@@ -26,6 +27,7 @@ export default function App() {
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [isUploadScreenOpen, setIsUploadScreenOpen] = useState(false);
   const [isDownloadsOpen, setIsDownloadsOpen] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
   const sectionRef = useRef<HTMLElement>(null);
 
   // Real-time Cloud Movies from Firestore (Visible to EVERY user worldwide)
@@ -354,6 +356,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-black text-neutral-100 flex flex-col font-sans selection:bg-white selection:text-black">
+      {showSplash && (
+        <SplashScreen onFinish={() => setShowSplash(false)} />
+      )}
       
       {/* Top Navigation Bar - Hidden on Movie Streaming, Bookmarks, and Upload views */}
       {!selectedMovie && !isBookmarksOpen && !isUploadScreenOpen && (
@@ -401,7 +406,7 @@ export default function App() {
             onClearAllBookmarks={handleClearAllBookmarks}
           />
         ) : isAboutOpen ? (
-          /* VIEW 3: About Chitram Page */
+          /* VIEW 3: About CineAI Page */
           <AboutScreen
             totalMovies={allMovies.length}
             onBackHome={handleBackToCatalog}

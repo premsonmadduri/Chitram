@@ -60,7 +60,7 @@ export const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
           {/* Radium Badge on Poster Modal */}
           <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
             <span className="radium-badge px-3 py-1 rounded-full text-xs font-black shadow-[0_0_15px_rgba(57,255,20,0.9)]">
-              Chitram Premiere
+              CineAI Premiere
             </span>
             <span className="bg-black/80 backdrop-blur-md text-[#39ff14] border border-[#39ff14]/40 text-xs font-bold px-2 py-0.5 rounded">
               {movie.quality}

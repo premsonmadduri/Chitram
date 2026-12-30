@@ -84,7 +84,7 @@ export const WatchlistDrawer: React.FC<WatchlistDrawerProps> = ({
                   <div className="relative w-14 aspect-[2/3] rounded-lg overflow-hidden bg-gray-900 shrink-0 border border-gray-800">
                     <img src={movie.posterUrl} alt={movie.title} className="w-full h-full object-cover" />
                     <span className="absolute top-0.5 left-0.5 radium-badge px-1 py-0.2 rounded text-[6px] font-black">
-                      Chitram
+                      CineAI
                     </span>
                   </div>
 

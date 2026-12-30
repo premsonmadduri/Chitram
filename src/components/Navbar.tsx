@@ -48,22 +48,22 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-black/90 bg-gradient-to-b from-white/[0.12] via-white/[0.04] to-transparent backdrop-blur-md">
+    <header className="sticky top-0 z-40 bg-black/90 bg-gradient-to-b from-white/[0.12] via-white/[0.06] via-50% to-transparent backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-2 h-14 sm:h-16">
           
-          {/* Brand Wordmark - Mixed Normal + Cursive "Chitram" */}
+          {/* Brand Wordmark - Mixed Normal + Cursive "CineAI" */}
           <button 
             onClick={(e) => {
               e.preventDefault();
               onHomeClick?.();
             }} 
             className="flex items-baseline text-left focus:outline-none group cursor-pointer select-none shrink-0"
-            aria-label="Chitram Home"
+            aria-label="CineAI Home"
           >
             <span className="text-[19px] sm:text-[26px] leading-none text-white flex items-baseline">
-              <span className="font-google-sans font-extrabold tracking-tight">Chi</span>
-              <span className="font-cursive font-bold text-[1.24em] leading-none text-neutral-100 -ml-[0.02em] tracking-normal">tram</span>
+              <span className="font-google-sans font-extrabold tracking-tight">Cine</span>
+              <span className="font-cursive font-bold text-[1.22em] leading-none text-neutral-100 -ml-[0.01em] tracking-normal">AI</span>
             </span>
           </button>
 
