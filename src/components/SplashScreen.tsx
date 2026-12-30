@@ -98,7 +98,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
       }`}
     >
       <div
-        className={`relative flex items-center justify-center w-full max-w-[320px] sm:max-w-[400px] transition-transform duration-500 ease-out ${
+        className={`relative flex items-center justify-center w-full max-w-[210px] sm:max-w-[260px] transition-transform duration-500 ease-out ${
           phase === 'closing' ? 'scale-105' : 'scale-100'
         }`}
       >
