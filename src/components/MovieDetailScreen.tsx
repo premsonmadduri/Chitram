@@ -529,41 +529,42 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   const webtorWebUrl = `https://webtor.io/#/show?magnet=${encodeURIComponent(magnetUrl)}`;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+    <div className="w-full pb-6">
 
-      {/* Centered Poster Hero & Action Stack */}
-      <div className="max-w-lg mx-auto">
-        {/* Square Movie Poster with Bottom Black Gradient Blur & Title Overlay */}
-        <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-950 shadow-2xl mb-4">
-          <img
-            src={movie.posterUrl || movie.backdropUrl}
-            alt={movie.title}
-            className="w-full h-full object-cover object-center"
-          />
+      {/* Full-Bleed Edge-to-Edge Poster Hero (Square on mobile, widescreen full-width on desktop) */}
+      <div className="relative w-full aspect-square sm:aspect-[16/9] md:max-h-[78vh] overflow-hidden bg-black">
+        <img
+          src={movie.posterUrl || movie.backdropUrl}
+          alt={movie.title}
+          className="w-full h-full object-cover object-center"
+        />
 
-          {/* Floating Borderless Back Button */}
+        {/* Floating Borderless Back Button */}
+        <div className="absolute top-0 inset-x-0 z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
           <button
             onClick={onBack}
             aria-label="Back"
             title="Back"
-            className="absolute top-3 left-3 z-20 inline-flex items-center justify-center p-2 rounded-lg bg-black/50 backdrop-blur-md text-neutral-200 hover:text-white hover:bg-black/75 transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center p-2 rounded-lg bg-black/50 backdrop-blur-md text-neutral-200 hover:text-white hover:bg-black/75 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
           </button>
+        </div>
 
-          {/* Bottom Progressive Black Gradient Blur Effect */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-[55%] backdrop-blur-md bg-gradient-to-t from-black via-black/65 to-transparent [mask-image:linear-gradient(to_top,black_45%,transparent_100%)] pointer-events-none"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black via-black/75 to-transparent pointer-events-none"
-          />
+        {/* Bottom Progressive Black Gradient Blur Effect melting seamlessly into pure black */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[55%] backdrop-blur-md bg-gradient-to-t from-black via-black/65 to-transparent [mask-image:linear-gradient(to_top,black_45%,transparent_100%)] pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black via-black/75 to-transparent pointer-events-none"
+        />
 
-          {/* Movie Title & Essential Metadata overlaid on the bottom gradient blur */}
-          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 z-10">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight drop-shadow-sm">
+        {/* Movie Title & Essential Metadata overlaid on the bottom gradient blur */}
+        <div className="absolute inset-x-0 bottom-0 z-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-5 sm:pb-8">
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight drop-shadow-sm">
               {movie.title}
             </h1>
 
@@ -604,7 +605,10 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
             </div>
           </div>
         </div>
+      </div>
 
+      {/* Main Content Container */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
         {/* Full-Width "Watch Now" Bar Button */}
         <button
           type="button"
@@ -616,7 +620,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
         </button>
 
         {/* Native OTT Action Buttons Row (Watchlist, Download, Share) */}
-        <div className="flex items-center justify-around py-3 my-1 border-y border-neutral-900/60">
+        <div className="flex items-center justify-around sm:justify-start sm:gap-12 py-3 my-1 border-y border-neutral-900/60">
           {/* Watchlist */}
           <button
             type="button"
@@ -698,7 +702,6 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
             </p>
           </section>
         )}
-      </div>
 
       {/* Fullscreen Video Player Overlay (Triggered by "Watch Now") */}
       {isPlayerOpen && (
@@ -874,6 +877,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
         </div>
       )}
 
+      </div>
     </div>
   );
 };

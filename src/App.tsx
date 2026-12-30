@@ -6,10 +6,9 @@ import { MovieDetailScreen } from './components/MovieDetailScreen';
 import { UploadMovieScreen } from './components/UploadMovieScreen';
 import { DownloadsDrawer } from './components/DownloadsDrawer';
 import { BookmarksScreen } from './components/BookmarksScreen';
-import { AboutScreen } from './components/AboutScreen';
-import { BugReportScreen } from './components/BugReportScreen';
+import { ProfileScreen } from './components/ProfileScreen';
+import { BottomNavBar, BottomNavTab } from './components/BottomNavBar';
 import { SplashScreen } from './components/SplashScreen';
-import { Footer } from './components/Footer';
 import { ALL_CATALOG_MOVIES } from './data/movies';
 import { Movie, DownloadItem } from './types';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -160,8 +159,7 @@ export default function App() {
   });
 
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
-  const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const [isBugOpen, setIsBugOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -196,8 +194,7 @@ export default function App() {
       setIsUploadScreenOpen(true);
       setSelectedMovie(null);
       setIsBookmarksOpen(false);
-      setIsAboutOpen(false);
-      setIsBugOpen(false);
+      setIsProfileOpen(false);
       setSearchQuery('');
       return;
     }
@@ -208,8 +205,7 @@ export default function App() {
       setSelectedMovie(null);
       setIsUploadScreenOpen(false);
       setIsBookmarksOpen(false);
-      setIsAboutOpen(false);
-      setIsBugOpen(false);
+      setIsProfileOpen(false);
     }
   };
 
@@ -217,28 +213,23 @@ export default function App() {
     setIsUploadScreenOpen(true);
     setSelectedMovie(null);
     setIsBookmarksOpen(false);
-    setIsAboutOpen(false);
-    setIsBugOpen(false);
+    setIsProfileOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenAbout = () => {
-    setIsAboutOpen(true);
-    setIsBugOpen(false);
-    setIsBookmarksOpen(false);
-    setIsUploadScreenOpen(false);
+  const handleOpenBookmarks = () => {
+    setIsBookmarksOpen(true);
+    setIsProfileOpen(false);
     setSelectedMovie(null);
-    setSearchQuery('');
+    setIsUploadScreenOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenBug = () => {
-    setIsBugOpen(true);
-    setIsAboutOpen(false);
+  const handleOpenProfile = () => {
+    setIsProfileOpen(true);
     setIsBookmarksOpen(false);
-    setIsUploadScreenOpen(false);
     setSelectedMovie(null);
-    setSearchQuery('');
+    setIsUploadScreenOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -313,8 +304,7 @@ export default function App() {
     setSelectedMovie(movie);
     setIsUploadScreenOpen(false);
     setIsBookmarksOpen(false);
-    setIsAboutOpen(false);
-    setIsBugOpen(false);
+    setIsProfileOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -322,8 +312,7 @@ export default function App() {
     setSelectedMovie(null);
     setIsUploadScreenOpen(false);
     setIsBookmarksOpen(false);
-    setIsAboutOpen(false);
-    setIsBugOpen(false);
+    setIsProfileOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -354,32 +343,26 @@ export default function App() {
     return list;
   }, [cloudMovies, customMovies]);
 
+  const showBottomNav = !selectedMovie && !isUploadScreenOpen;
+  const activeBottomTab: BottomNavTab = isProfileOpen
+    ? 'profile'
+    : isBookmarksOpen
+    ? 'bookmarks'
+    : 'home';
+
   return (
-    <div className="min-h-screen bg-black text-neutral-100 flex flex-col font-sans selection:bg-white selection:text-black">
+    <div className={`min-h-screen bg-black text-neutral-100 flex flex-col font-sans selection:bg-white selection:text-black ${showBottomNav ? 'pb-24' : ''}`}>
       {showSplash && (
         <SplashScreen onFinish={() => setShowSplash(false)} />
       )}
       
-      {/* Top Navigation Bar - Hidden on Movie Streaming, Bookmarks, and Upload views */}
-      {!selectedMovie && !isBookmarksOpen && !isUploadScreenOpen && (
+      {/* Top Navigation Bar - Hidden on Movie Streaming, Bookmarks, Profile, and Upload views */}
+      {!selectedMovie && !isBookmarksOpen && !isProfileOpen && !isUploadScreenOpen && (
         <Navbar
           searchQuery={searchQuery}
           setSearchQuery={handleSearchChange}
-          activePage={isAboutOpen ? 'about' : isBugOpen ? 'bug' : 'home'}
           onHomeClick={handleBackToCatalog}
-          onOpenAbout={handleOpenAbout}
-          onOpenBug={handleOpenBug}
           onOpenUpload={handleOpenUpload}
-          bookmarksCount={bookmarks.length}
-          onOpenBookmarks={() => {
-            setIsBookmarksOpen(true);
-            setIsAboutOpen(false);
-            setIsBugOpen(false);
-            setSelectedMovie(null);
-            setIsUploadScreenOpen(false);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          isBookmarksActive={isBookmarksOpen}
         />
       )}
 
@@ -405,18 +388,20 @@ export default function App() {
             onBack={handleBackToCatalog}
             onClearAllBookmarks={handleClearAllBookmarks}
           />
-        ) : isAboutOpen ? (
-          /* VIEW 3: About CineAI Page */
-          <AboutScreen
-            totalMovies={allMovies.length}
-            onBackHome={handleBackToCatalog}
-            onOpenBugReport={handleOpenBug}
+        ) : isProfileOpen ? (
+          /* VIEW 3: Dedicated Profile Screen */
+          <ProfileScreen
+            bookmarksCount={bookmarks.length}
+            downloadsCount={downloads.length}
+            totalMoviesCount={allMovies.length}
+            onOpenBookmarks={handleOpenBookmarks}
+            onOpenDownloads={() => setIsDownloadsOpen(true)}
+            onBrowseHome={handleBackToCatalog}
+            onClearBookmarks={handleClearAllBookmarks}
+            onClearDownloads={handleClearAllDownloads}
           />
-        ) : isBugOpen ? (
-          /* VIEW 4: Bug Report Page */
-          <BugReportScreen onBackHome={handleBackToCatalog} />
         ) : selectedMovie ? (
-          /* VIEW 5: Dedicated Movie Detail & Player Screen */
+          /* VIEW 4: Dedicated Movie Detail & Player Screen */
           <MovieDetailScreen
             movie={selectedMovie}
             onBack={handleBackToCatalog}
@@ -537,10 +522,18 @@ export default function App() {
 
       </main>
 
-      {/* Simple Footer with Original Border */}
-      <Footer />
+      {/* Floating Capsule Bottom Navigation Bar (Home, Bookmarks & Profile) */}
+      {showBottomNav && (
+        <BottomNavBar
+          activeTab={activeBottomTab}
+          bookmarksCount={bookmarks.length}
+          onHomeClick={handleBackToCatalog}
+          onBookmarksClick={handleOpenBookmarks}
+          onProfileClick={handleOpenProfile}
+        />
+      )}
 
-      {/* Downloads Drawer (Accessible anytime from top bar) */}
+      {/* Downloads Drawer (Accessible anytime) */}
       <DownloadsDrawer
         isOpen={isDownloadsOpen}
         onClose={() => setIsDownloadsOpen(false)}
