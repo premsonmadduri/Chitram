@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Tv, Download, Bookmark, Smartphone, Bug, Film } from 'lucide-react';
+import { AiMorphWord } from './AiMorphWord';
 
 interface AboutScreenProps {
   totalMovies: number;
@@ -35,8 +36,14 @@ export const AboutScreen: React.FC<AboutScreenProps> = ({
             <span className="font-cursive font-bold text-[1.22em] leading-none text-neutral-100 -ml-[0.01em] tracking-normal">AI</span>
           </span>
         </div>
-        <h1 className="text-lg sm:text-2xl font-bold tracking-tight bg-gradient-to-b from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
-          Welcome to the AI Universe
+        <h1 className="text-lg sm:text-2xl font-bold tracking-tight">
+          <span className="bg-gradient-to-b from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
+            Welcome to the
+          </span>
+          <AiMorphWord />
+          <span className="bg-gradient-to-b from-white via-neutral-200 to-neutral-400 bg-clip-text text-transparent">
+            Universe
+          </span>
         </h1>
         <p className="text-xs sm:text-sm text-neutral-400 mt-3 leading-relaxed max-w-2xl mx-auto">
           CineAI is built for smooth, distraction-free movie streaming and direct downloads across every screen.
