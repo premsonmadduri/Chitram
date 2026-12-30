@@ -78,7 +78,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="mb-6 flex items-center gap-2.5 border-b border-neutral-900 pb-4">
         <User className="w-5 h-5 text-white stroke-[2.2]" />
         <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight">
-          Profile
+          Account
         </h1>
       </div>
 
