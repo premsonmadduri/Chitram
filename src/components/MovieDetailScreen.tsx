@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { ArrowLeft, Star, Clock, Download, Check, ExternalLink, Play, Tv, Share2, ChevronDown, Bookmark, Plus, Loader2 } from 'lucide-react';
+import { ArrowLeft, Star, Clock, Download, Check, ExternalLink, Play, Tv, Share2, ChevronDown, Bookmark, Plus, Loader2, X } from 'lucide-react';
 import { Movie, DownloadItem } from '../types';
 import { MovieCard } from './MovieCard';
 import { WebtorPlayer } from './WebtorPlayer';
@@ -30,6 +30,24 @@ function normalizeMediaUrl(rawUrl: string): string {
     str = str.replace('http://', 'https://');
   }
   return str;
+}
+
+function appendAutoplayParam(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (
+      parsed.hostname.includes('youtube-nocookie.com') ||
+      parsed.hostname.includes('youtube.com') ||
+      parsed.hostname.includes('vimeo.com') ||
+      parsed.hostname.includes('dailymotion.com')
+    ) {
+      parsed.searchParams.set('autoplay', '1');
+      return parsed.toString();
+    }
+    return url;
+  } catch {
+    return url;
+  }
 }
 
 function isDirectVideoUrl(url: string | undefined): boolean {
@@ -251,6 +269,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   onToggleBookmark
 }) => {
   const [playerKey, setPlayerKey] = useState<number>(0);
+  const [isPlayerOpen, setIsPlayerOpen] = useState<boolean>(false);
   const [videoError, setVideoError] = useState<boolean>(false);
   const [useFallbackVideoSrc, setUseFallbackVideoSrc] = useState<boolean>(false);
   const [forceIframe, setForceIframe] = useState<boolean>(false);
@@ -259,6 +278,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
   // Instant Direct Download State
   const [isDownloadDone, setIsDownloadDone] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const fullscreenContainerRef = useRef<HTMLDivElement | null>(null);
   const downloadDoneTimerRef = useRef<any>(null);
   const downloadNoticeTimerRef = useRef<any>(null);
 
@@ -270,10 +290,60 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
     fileName?: string;
   } | null>(null);
   useEffect(() => {
+    setIsPlayerOpen(false);
     setVideoError(false);
     setUseFallbackVideoSrc(false);
     setForceIframe(false);
   }, [movie.id]);
+
+  // Lock page scroll & allow Escape to close fullscreen player
+  useEffect(() => {
+    if (!isPlayerOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleClosePlayer();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    // Trigger playback immediately once fullscreen player mounts
+    const playTimer = window.setTimeout(() => {
+      if (videoRef.current) {
+        videoRef.current.play().catch(() => {});
+      }
+      if (fullscreenContainerRef.current && fullscreenContainerRef.current.requestFullscreen) {
+        fullscreenContainerRef.current.requestFullscreen().catch(() => {});
+      }
+    }, 60);
+
+    return () => {
+      window.clearTimeout(playTimer);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isPlayerOpen]);
+
+  const handleWatchNow = () => {
+    setVideoError(false);
+    setUseFallbackVideoSrc(false);
+    setForceIframe(false);
+    setPlayerKey(prev => prev + 1);
+    setIsPlayerOpen(true);
+  };
+
+  const handleClosePlayer = () => {
+    if (videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    setIsPlayerOpen(false);
+  };
 
   useEffect(() => {
     return () => {
@@ -460,228 +530,278 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-      
-      {/* Back Button */}
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <button
-          onClick={onBack}
-          aria-label="Back"
-          title="Back"
-          className="inline-flex items-center justify-center p-2 rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-300 hover:text-white hover:border-white transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
-        </button>
-      </div>
 
-      {/* Main Video Streaming Player (Supports Webtor Native SDK, Iframe Embed, and Direct HTML5 Video) */}
-      <div className="w-full bg-black rounded-xl overflow-hidden border border-neutral-900 shadow-2xl mb-6 relative">
-        <div className="relative aspect-video w-full bg-black flex items-center justify-center overflow-hidden">
-          {/* Ambient blurred movie poster in player background */}
+      {/* Centered Poster Hero & Action Stack */}
+      <div className="max-w-lg mx-auto">
+        {/* Square Movie Poster with Bottom Black Gradient Blur & Title Overlay */}
+        <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-950 shadow-2xl mb-4">
           <img
-            src={movie.backdropUrl || movie.posterUrl}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover filter blur-xl opacity-25 pointer-events-none scale-105"
+            src={movie.posterUrl || movie.backdropUrl}
+            alt={movie.title}
+            className="w-full h-full object-cover object-center"
           />
 
-          {videoSource.type === 'webtor' ? (
-            <WebtorPlayer
-              key={`webtor-${movie.id}-${playerKey}`}
-              magnet={videoSource.magnet || videoSource.url}
-              dataPath={videoSource.dataPath}
-              poster={movie.backdropUrl || movie.posterUrl}
-              title={movie.title}
-              onReload={handleReloadPlayer}
-            />
-          ) : activePlayerType === 'iframe' ? (
-            <iframe
-              key={`iframe-${videoSource.url}-${playerKey}`}
-              src={videoSource.url}
-              title={`${movie.title} Stream`}
-              className="w-full h-full border-0 absolute inset-0 z-10"
-              referrerPolicy="no-referrer"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-              allowFullScreen
-            />
-          ) : videoError ? (
-            <div className="flex flex-col items-center justify-center p-6 text-center space-y-3 relative z-10">
-              <div className="w-12 h-12 rounded-full bg-neutral-900 border border-neutral-800 flex items-center justify-center text-amber-400">
-                <Tv className="w-6 h-6" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-white">Direct video stream could not be loaded</p>
-                <p className="text-xs text-neutral-400 mt-1">This video may require the Embed Server or an external player.</p>
-              </div>
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  onClick={() => setForceIframe(true)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-bold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5 fill-black" />
-                  <span>Switch to Embed Player</span>
-                </button>
-                <a
-                  href={videoSource.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 text-white text-xs hover:bg-neutral-800 transition-colors flex items-center gap-1"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open Stream</span>
-                </a>
-              </div>
-            </div>
-          ) : (
-            <video
-              ref={videoRef}
-              key={`video-${activeVideoSrc}-${playerKey}`}
-              src={activeVideoSrc}
-              poster={movie.backdropUrl || movie.posterUrl}
-              controls
-              playsInline
-              preload="metadata"
-              className="w-full h-full object-contain relative z-10 bg-transparent"
-              onError={() => {
-                if (!useFallbackVideoSrc && videoSource.fallbackUrl && videoSource.fallbackUrl !== videoSource.url) {
-                  setUseFallbackVideoSrc(true);
-                } else {
-                  setVideoError(true);
-                }
-              }}
-            >
-              Your browser does not support the video tag.
-            </video>
-          )}
-        </div>
-      </div>
-
-      {/* 🌟 NATIVE OTT VIEW (NO CARDS, CLEAN FLUSH HOTSTAR/NETFLIX OTT APP STYLE) 🌟 */}
-      
-      {/* 1. Movie Title & Essential Metadata with IMDb Button */}
-      <div className="pt-3 pb-1.5">
-        <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-          {movie.title}
-        </h1>
-
-        {/* Essential Metadata: Year • Time • Telugu • Quality Badge • IMDb Button */}
-        <div className="flex items-center flex-wrap gap-2 text-xs sm:text-sm text-neutral-400 mt-1.5 mb-1 font-medium">
-          <span>{movie.year}</span>
-          <span>•</span>
-          <span>{movie.duration || '2h 30m'}</span>
-          <span>•</span>
-          <span>Telugu</span>
-          <span>•</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded bg-neutral-900 border border-neutral-800 text-neutral-300 font-bold uppercase">
-            {movie.quality || '4K UHD'}
-          </span>
-          {movie.isDubbed && (
-            <>
-              <span>•</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold uppercase">
-                Dubbed
-              </span>
-            </>
-          )}
-          <span>•</span>
-          {/* Official Yellow IMDb Button redirecting to full IMDb movie details */}
-          <a
-            href={
-              movie.imdbUrl && movie.imdbUrl.trim()
-                ? (movie.imdbUrl.startsWith('http') ? movie.imdbUrl : `https://${movie.imdbUrl}`)
-                : `https://www.imdb.com/find/?q=${encodeURIComponent(movie.title)}`
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-0.5 px-1.5 py-[2px] rounded-[3px] bg-[#F5C518] hover:bg-[#e2b616] text-black font-black text-[9px] tracking-tight transition-all shadow-xs cursor-pointer active:scale-95 leading-none"
-            title="View complete details, cast & reviews on IMDb"
+          {/* Floating Borderless Back Button */}
+          <button
+            onClick={onBack}
+            aria-label="Back"
+            title="Back"
+            className="absolute top-3 left-3 z-20 inline-flex items-center justify-center p-2 rounded-lg bg-black/50 backdrop-blur-md text-neutral-200 hover:text-white hover:bg-black/75 transition-colors cursor-pointer"
           >
-            <span>IMDb</span>
-            <ExternalLink className="w-2 h-2 stroke-[2.5]" />
-          </a>
-        </div>
-      </div>
+            <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+          </button>
 
-      {/* 2. Native OTT Action Buttons Row (Watchlist, Download, Share, Rate) - Flush, No Cards */}
-      <div className="flex items-center justify-around sm:justify-start sm:gap-12 py-3 my-2 border-y border-neutral-900/60">
-        {/* Watchlist */}
+          {/* Bottom Progressive Black Gradient Blur Effect */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[55%] backdrop-blur-md bg-gradient-to-t from-black via-black/65 to-transparent [mask-image:linear-gradient(to_top,black_45%,transparent_100%)] pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black via-black/75 to-transparent pointer-events-none"
+          />
+
+          {/* Movie Title & Essential Metadata overlaid on the bottom gradient blur */}
+          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 z-10">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight drop-shadow-sm">
+              {movie.title}
+            </h1>
+
+            <div className="flex items-center flex-wrap gap-2 text-xs sm:text-sm text-neutral-300 mt-1.5 font-medium">
+              <span>{movie.year}</span>
+              <span>•</span>
+              <span>{movie.duration || '2h 30m'}</span>
+              <span>•</span>
+              <span>Telugu</span>
+              <span>•</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/15 backdrop-blur-sm text-white font-bold uppercase">
+                {movie.quality || '4K UHD'}
+              </span>
+              {movie.isDubbed && (
+                <>
+                  <span>•</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold uppercase">
+                    Dubbed
+                  </span>
+                </>
+              )}
+              <span>•</span>
+              {/* Official Yellow IMDb Button */}
+              <a
+                href={
+                  movie.imdbUrl && movie.imdbUrl.trim()
+                    ? (movie.imdbUrl.startsWith('http') ? movie.imdbUrl : `https://${movie.imdbUrl}`)
+                    : `https://www.imdb.com/find/?q=${encodeURIComponent(movie.title)}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 px-1.5 py-[2px] rounded-[3px] bg-[#F5C518] hover:bg-[#e2b616] text-black font-black text-[9px] tracking-tight transition-all shadow-xs cursor-pointer active:scale-95 leading-none"
+                title="View complete details, cast & reviews on IMDb"
+              >
+                <span>IMDb</span>
+                <ExternalLink className="w-2 h-2 stroke-[2.5]" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Full-Width "Watch Now" Bar Button */}
         <button
           type="button"
-          onClick={() => onToggleBookmark?.(movie)}
-          className="flex flex-col items-center gap-1.5 text-neutral-300 hover:text-white transition-colors cursor-pointer group active:scale-95"
-          title={isBookmarked ? 'In Watchlist' : 'Add to Watchlist'}
+          onClick={handleWatchNow}
+          className="w-full py-3.5 px-5 rounded-xl bg-white hover:bg-neutral-200 text-black font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer mb-3 shadow-lg"
         >
-          {isBookmarked ? (
-            <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
-          ) : (
-            <Plus className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform" />
-          )}
-          <span className="text-[10px] sm:text-xs font-medium tracking-tight">
-            {isBookmarked ? 'Watchlisted' : 'Watchlist'}
-          </span>
+          <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-black stroke-black" />
+          <span>Watch Now</span>
         </button>
 
-        {/* Instant Direct Download Link (Zero Delay Native Browser Trigger) */}
-        {hasDownloadLink && directDownloadInfo ? (
-          <a
-            href={directDownloadInfo.href}
-            download={directDownloadInfo.fileName}
-            rel="noopener noreferrer"
-            onClick={handleInstantDownloadClick}
-            className="flex flex-col items-center gap-1.5 transition-colors select-none text-neutral-300 hover:text-white cursor-pointer group active:scale-95"
-            title="Download Movie"
-          >
-            {isDownloadDone ? (
-              <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
-            ) : (
-              <Download className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform" />
-            )}
-            <span className={`text-[10px] sm:text-xs font-medium tracking-tight ${isDownloadDone ? 'text-emerald-400 font-bold' : ''}`}>
-              {isDownloadDone ? 'Starting...' : 'Download'}
-            </span>
-          </a>
-        ) : (
+        {/* Native OTT Action Buttons Row (Watchlist, Download, Share) */}
+        <div className="flex items-center justify-around py-3 my-1 border-y border-neutral-900/60">
+          {/* Watchlist */}
           <button
             type="button"
-            disabled
-            className="flex flex-col items-center gap-1.5 transition-colors select-none opacity-40 cursor-not-allowed text-neutral-500"
-            title="Download not available for this movie"
+            onClick={() => onToggleBookmark?.(movie)}
+            className="flex flex-col items-center gap-1.5 text-neutral-300 hover:text-white transition-colors cursor-pointer group active:scale-95"
+            title={isBookmarked ? 'In Watchlist' : 'Add to Watchlist'}
           >
-            <Download className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
-            <span className="text-[10px] sm:text-xs font-medium tracking-tight text-neutral-500">
-              Download
+            {isBookmarked ? (
+              <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
+            ) : (
+              <Plus className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform" />
+            )}
+            <span className="text-[10px] sm:text-xs font-medium tracking-tight">
+              {isBookmarked ? 'Watchlisted' : 'Watchlist'}
             </span>
           </button>
-        )}
 
-        {/* Share */}
-        <button
-          type="button"
-          onClick={handleShare}
-          className="flex flex-col items-center gap-1.5 text-neutral-300 hover:text-white transition-colors cursor-pointer group active:scale-95"
-          title="Share Movie"
-        >
-          {isCopied ? (
-            <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
+          {/* Instant Direct Download Link (Zero Delay Native Browser Trigger) */}
+          {hasDownloadLink && directDownloadInfo ? (
+            <a
+              href={directDownloadInfo.href}
+              download={directDownloadInfo.fileName}
+              rel="noopener noreferrer"
+              onClick={handleInstantDownloadClick}
+              className="flex flex-col items-center gap-1.5 transition-colors select-none text-neutral-300 hover:text-white cursor-pointer group active:scale-95"
+              title="Download Movie"
+            >
+              {isDownloadDone ? (
+                <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
+              ) : (
+                <Download className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform" />
+              )}
+              <span className={`text-[10px] sm:text-xs font-medium tracking-tight ${isDownloadDone ? 'text-emerald-400 font-bold' : ''}`}>
+                {isDownloadDone ? 'Starting...' : 'Download'}
+              </span>
+            </a>
           ) : (
-            <Share2 className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform" />
+            <button
+              type="button"
+              disabled
+              className="flex flex-col items-center gap-1.5 transition-colors select-none opacity-40 cursor-not-allowed text-neutral-500"
+              title="Download not available for this movie"
+            >
+              <Download className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
+              <span className="text-[10px] sm:text-xs font-medium tracking-tight text-neutral-500">
+                Download
+              </span>
+            </button>
           )}
-          <span className={`text-[10px] sm:text-xs font-medium tracking-tight ${isCopied ? 'text-emerald-400 font-bold' : ''}`}>
-            {isCopied ? 'Copied' : 'Share'}
-          </span>
-        </button>
+
+          {/* Share */}
+          <button
+            type="button"
+            onClick={handleShare}
+            className="flex flex-col items-center gap-1.5 text-neutral-300 hover:text-white transition-colors cursor-pointer group active:scale-95"
+            title="Share Movie"
+          >
+            {isCopied ? (
+              <Check className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400 stroke-[2.5]" />
+            ) : (
+              <Share2 className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] group-hover:scale-110 transition-transform" />
+            )}
+            <span className={`text-[10px] sm:text-xs font-medium tracking-tight ${isCopied ? 'text-emerald-400 font-bold' : ''}`}>
+              {isCopied ? 'Copied' : 'Share'}
+            </span>
+          </button>
+        </div>
+
+        {/* "Description" Section above More Like This */}
+        {movie.synopsis && movie.synopsis.trim().length > 0 && (
+          <section className="pt-4 pb-4">
+            <div className="mb-2 px-0.5">
+              <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                Description
+              </h2>
+            </div>
+            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line px-0.5">
+              {movie.synopsis}
+            </p>
+          </section>
+        )}
       </div>
 
-      {/* 3. "Description" Section above More Like This */}
-      {movie.synopsis && movie.synopsis.trim().length > 0 && (
-        <section className="pt-3 pb-4">
-          <div className="mb-2 px-0.5">
-            <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-              Description
-            </h2>
+      {/* Fullscreen Video Player Overlay (Triggered by "Watch Now") */}
+      {isPlayerOpen && (
+        <div
+          ref={fullscreenContainerRef}
+          className="fixed inset-0 z-[90] bg-black flex flex-col justify-center items-center animate-in fade-in duration-200"
+        >
+          {/* Floating Top Controls */}
+          <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-between gap-3 p-3 sm:p-5 bg-gradient-to-b from-black/80 to-transparent pointer-events-none">
+            <button
+              type="button"
+              onClick={handleClosePlayer}
+              aria-label="Close player"
+              title="Close player"
+              className="pointer-events-auto inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-black/55 backdrop-blur-md text-white hover:bg-white/20 transition-colors cursor-pointer text-xs font-semibold"
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
+              <span className="hidden sm:inline">{movie.title}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleClosePlayer}
+              aria-label="Exit fullscreen"
+              title="Close"
+              className="pointer-events-auto inline-flex items-center justify-center p-2 rounded-lg bg-black/55 backdrop-blur-md text-white hover:bg-white/20 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4 stroke-[2.2]" />
+            </button>
           </div>
-          <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed whitespace-pre-line px-0.5">
-            {movie.synopsis}
-          </p>
-        </section>
+
+          <div className="relative w-full h-full flex items-center justify-center overflow-hidden bg-black">
+            {videoSource.type === 'webtor' ? (
+              <WebtorPlayer
+                key={`webtor-${movie.id}-${playerKey}`}
+                magnet={videoSource.magnet || videoSource.url}
+                dataPath={videoSource.dataPath}
+                poster={movie.backdropUrl || movie.posterUrl}
+                title={movie.title}
+                onReload={handleReloadPlayer}
+              />
+            ) : activePlayerType === 'iframe' ? (
+              <iframe
+                key={`iframe-${videoSource.url}-${playerKey}`}
+                src={appendAutoplayParam(videoSource.url)}
+                title={`${movie.title} Stream`}
+                className="w-full h-full border-0 relative z-10"
+                referrerPolicy="no-referrer"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                allowFullScreen
+              />
+            ) : videoError ? (
+              <div className="flex flex-col items-center justify-center p-6 text-center space-y-3 relative z-10">
+                <div className="w-12 h-12 rounded-full bg-neutral-900 flex items-center justify-center text-amber-400">
+                  <Tv className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">Direct video stream could not be loaded</p>
+                  <p className="text-xs text-neutral-400 mt-1">This video may require the Embed Server or an external player.</p>
+                </div>
+                <div className="flex items-center gap-2 pt-2">
+                  <button
+                    onClick={() => setForceIframe(true)}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-bold text-xs hover:bg-emerald-400 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-black" />
+                    <span>Switch to Embed Player</span>
+                  </button>
+                  <a
+                    href={videoSource.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-neutral-900 text-white text-xs hover:bg-neutral-800 transition-colors flex items-center gap-1"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open Stream</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <video
+                ref={videoRef}
+                key={`video-${activeVideoSrc}-${playerKey}`}
+                src={activeVideoSrc}
+                poster={movie.backdropUrl || movie.posterUrl}
+                controls
+                autoPlay
+                playsInline
+                preload="auto"
+                className="w-full h-full object-contain relative z-10 bg-black"
+                onError={() => {
+                  if (!useFallbackVideoSrc && videoSource.fallbackUrl && videoSource.fallbackUrl !== videoSource.url) {
+                    setUseFallbackVideoSrc(true);
+                  } else {
+                    setVideoError(true);
+                  }
+                }}
+              >
+                Your browser does not support the video tag.
+              </video>
+            )}
+          </div>
+        </div>
       )}
 
       {/* 4. "More Like This" Section (Native OTT without card borders) */}
