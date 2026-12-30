@@ -15,7 +15,7 @@ export const HeroSection: React.FC = () => {
           </span>
         </h1>
         <p className="text-xs sm:text-sm md:text-base text-neutral-400 mt-2.5 sm:mt-3 leading-relaxed font-normal max-w-2xl mx-auto">
-          Where Artificial Intelligence Meets Imagination.
+          Where Artificial Intelligence Meets Imagination — Redefining the Future of Cinema.
         </p>
       </div>
     </section>
