@@ -19,7 +19,7 @@ import {
   deleteMovieFromFirestore 
 } from './services/movieService';
 
-const MOVIES_PER_PAGE = 50;
+const MOVIES_PER_PAGE = 48;
 
 export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -295,7 +295,7 @@ export default function App() {
     });
   }, [searchQuery, allMovies]);
 
-  // Pagination calculations (50 movies per page = 10 rows of 5 movies)
+  // Pagination calculations (48 movies per page = 12 rows of 4 movies)
   const totalPages = Math.max(1, Math.ceil(filteredMovies.length / MOVIES_PER_PAGE));
   const startIndex = (currentPage - 1) * MOVIES_PER_PAGE;
   const currentMovies = useMemo(() => {
@@ -473,8 +473,8 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                /* Exactly 5 movies posters per row across all devices (Mobile & Desktop) */
-                <div className="grid grid-cols-5 gap-y-3.5 sm:gap-y-5 gap-x-1.5 sm:gap-x-3 md:gap-x-4">
+                /* Exactly 4 movie posters per row across all devices (Mobile & Desktop) */
+                <div className="grid grid-cols-4 gap-y-4 sm:gap-y-6 gap-x-2 sm:gap-x-3.5 md:gap-x-4">
                   {currentMovies.map((movie) => (
                     <MovieCard
                       key={movie.id}

@@ -449,8 +449,8 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
     recordDownloadHistory();
   };
 
-  // 5 related trending movies excluding current movie
-  const relatedMovies = (trendingMovies || []).filter(m => m && m.id !== movie.id).slice(0, 5);
+  // 4 related trending movies excluding current movie
+  const relatedMovies = (trendingMovies || []).filter(m => m && m.id !== movie.id).slice(0, 4);
 
   // Dubbed movies: all movies marked with isDubbed in Creator Studio (excluding current movie)
   const dubbedMovies = (trendingMovies || []).filter(m => m && m.isDubbed && m.id !== movie.id);
@@ -692,7 +692,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
               More Like This
             </h2>
           </div>
-          <div className="grid grid-cols-5 gap-y-3.5 sm:gap-y-5 gap-x-1.5 sm:gap-x-3 md:gap-x-4">
+          <div className="grid grid-cols-4 gap-y-4 sm:gap-y-6 gap-x-2 sm:gap-x-3.5 md:gap-x-4">
             {relatedMovies.map((relMovie) => (
               <MovieCard
                 key={relMovie.id}
@@ -715,7 +715,7 @@ export const MovieDetailScreen: React.FC<MovieDetailScreenProps> = ({
               </span>
             </h2>
           </div>
-          <div className="grid grid-cols-5 gap-y-3.5 sm:gap-y-5 gap-x-1.5 sm:gap-x-3 md:gap-x-4">
+          <div className="grid grid-cols-4 gap-y-4 sm:gap-y-6 gap-x-2 sm:gap-x-3.5 md:gap-x-4">
             {dubbedMovies.map((dubMovie) => (
               <MovieCard
                 key={`dubbed-${dubMovie.id}`}

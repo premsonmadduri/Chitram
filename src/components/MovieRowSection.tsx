@@ -27,7 +27,7 @@ export const MovieRowSection: React.FC<MovieRowSectionProps> = ({
       </div>
 
       {/* Strictly 5 Movie Posters in each row - Identical on Mobile and Desktop */}
-      <div className="grid grid-cols-5 gap-1.5 sm:gap-3 md:gap-4">
+      <div className="grid grid-cols-4 gap-2 sm:gap-3.5 md:gap-4">
         {row.movies.map((movie) => (
           <MovieCard
             key={movie.id}

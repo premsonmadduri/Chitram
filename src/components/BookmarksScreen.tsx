@@ -83,8 +83,8 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
             </p>
           </div>
 
-          {/* 5 columns grid matching main catalog */}
-          <div className="grid grid-cols-5 gap-y-3.5 sm:gap-y-5 gap-x-1.5 sm:gap-x-3 md:gap-x-4">
+          {/* 4 columns grid matching main catalog */}
+          <div className="grid grid-cols-4 gap-y-4 sm:gap-y-6 gap-x-2 sm:gap-x-3.5 md:gap-x-4">
             {bookmarks.map((movie) => (
               <div key={movie.id} className="relative group/bm">
                 <MovieCard
